@@ -1,0 +1,74 @@
+﻿version: '3.8'
+
+services:
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: SunShop.PubSub.Orders
+    environment:
+      - RABBITMQ_DEFAULT_USER=admin
+      - RABBITMQ_DEFAULT_PASS=admin123
+    ports:
+      - "5672:5672"    # AMQP
+      - "15672:15672"  # Management UI
+    networks:
+      - SunShop.Grpc.Orders-Network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5 
+
+  sqlserver:   # SQL Server 2019
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    container_name: SunShop.BD.Orders
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=Password123!
+      - MSSQL_PID=Developer
+    ports:
+      - "1437:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    networks:
+      - SunShop.Grpc.Orders-Network
+    restart: unless-stopped
+    healthcheck: # ⚠️ HEALTHCHECK SIMPLIFICADO - SIN SQLCMD
+      test: ["CMD-SHELL", "timeout 1 bash -c '</dev/tcp/localhost/1433' || exit 1"]      
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s    
+
+  sunshop.grpc.orders: # SunShop.Grpc.Orders
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: SunShop.Grpc.Orders
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      # ⚠️ IMPORTANTE: Dentro de Docker, usa 'sqlserver' no 'localhost'
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=SunShop.Orders;User Id=sa;Password=Password123!;TrustServerCertificate=True;MultipleActiveResultSets=true
+      - ASPNETCORE_URLS=http://+:7004
+      # ⚠️ IMPORTANTE: Dentro de Docker, usa 'rabbitmq' no 'localhost'
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=admin
+      - RabbitMQ__Password=admin123
+    ports:
+      - "7004:7004"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - SunShop.Grpc.Orders-Network
+    volumes:
+      - ./logs:/app/logs
+    restart: on-failure
+
+volumes:
+  sqlserver-data:
+    driver: local
+
+networks:
+  SunShop.Grpc.Orders-Network:
+    driver: bridge
