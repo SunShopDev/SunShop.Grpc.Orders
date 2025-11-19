@@ -341,7 +341,12 @@ namespace SunShop.Grpc.Orders.Services
         {
             try
             {
-                var userServiceUrl = _configuration["GrpcServices:UsersService"] ?? "http://localhost:7001";
+                _logger.LogInformation("Inicio Conexión con otro servicio!");
+
+                var userServiceUrl = "http://sunshop.grpc.users:7001"; //_configuration["GrpcServices:UsersService"] ??
+
+                _logger.LogInformation("userServiceUrl: ", userServiceUrl);
+
                 using var channel = GrpcChannel.ForAddress(userServiceUrl);
                 var client = new Users.Protos.Users.UsersClient(channel);// ECommerceGRPC.UserService.UserService.UserServiceClient(channel);
 
@@ -353,12 +358,17 @@ namespace SunShop.Grpc.Orders.Services
                         "El usuario está inactivo"));
                 }
 
-                _logger.LogInformation("User validated successfully - UserID: {UserId}", userId);
+                _logger.LogInformation("User validated successfully - FirstName: ", response.FirstName);
             }
             catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
             {
                 throw new RpcException(new Status(StatusCode.NotFound,
                     $"Usuario con ID {userId} no encontrado"));
+            }
+            catch (RpcException ex) when (ex.StatusCode == StatusCode.Unavailable)
+            {
+                throw new RpcException(new Status(StatusCode.Unavailable,
+                    $"Servicio no disponible en URL"));
             }
             catch (RpcException)
             {
@@ -376,7 +386,7 @@ namespace SunShop.Grpc.Orders.Services
             IEnumerable<OrderItemRequest> itemRequests)
         {
             var orderItems = new List<OrderItem>();
-            var productServiceUrl = _configuration["GrpcServices:ProductsService"] ?? "http://localhost:7002";
+            var productServiceUrl = "http://sunshop.grpc.products:7002";
 
             using var channel = GrpcChannel.ForAddress(productServiceUrl);
             var client = new Products.Protos.Products.ProductsClient(channel);//ECommerceGRPC.ProductService.ProductService.ProductServiceClient(channel);
@@ -439,7 +449,8 @@ namespace SunShop.Grpc.Orders.Services
 
         private async Task ValidateProductAsync(int productId, int quantity)
         {
-            var productServiceUrl = _configuration["GrpcServices:ProductsService"] ?? "http://localhost:7002";
+            //var productServiceUrl = _configuration["GrpcServices:ProductsService"] ?? "http://localhost:7002";
+            var productServiceUrl = "http://sunshop.grpc.products:7002";
 
             using var channel = GrpcChannel.ForAddress(productServiceUrl);
             var client = new Products.Protos.Products.ProductsClient(channel);

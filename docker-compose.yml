@@ -1,6 +1,4 @@
-﻿version: '3.8'
-
-services:
+﻿services:
 
   rabbitmq:
     image: rabbitmq:3-management
@@ -12,14 +10,14 @@ services:
       - "5672:5672"    # AMQP
       - "15672:15672"  # Management UI
     networks:
-      - SunShop.Grpc.Orders-Network
+      - SunShop.Network
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5 
 
-  sqlserver:   # SQL Server 2019
+  sqlserver-orders:   # SQL Server 2019
     image: mcr.microsoft.com/mssql/server:2019-latest
     container_name: SunShop.BD.Orders
     environment:
@@ -29,9 +27,9 @@ services:
     ports:
       - "1437:1433"
     volumes:
-      - sqlserver-data:/var/opt/mssql
+      - sqlserver-orders-data:/var/opt/mssql
     networks:
-      - SunShop.Grpc.Orders-Network
+      - SunShop.Network
     restart: unless-stopped
     healthcheck: # ⚠️ HEALTHCHECK SIMPLIFICADO - SIN SQLCMD
       test: ["CMD-SHELL", "timeout 1 bash -c '</dev/tcp/localhost/1433' || exit 1"]      
@@ -45,10 +43,11 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: SunShop.Grpc.Orders
+    image: sunshop.grpc.orders
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       # ⚠️ IMPORTANTE: Dentro de Docker, usa 'sqlserver' no 'localhost'
-      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=SunShop.Orders;User Id=sa;Password=Password123!;TrustServerCertificate=True;MultipleActiveResultSets=true
+      - ConnectionStrings__DefaultConnection=Server=sqlserver-orders,1433;Database=SunShop.Orders;User Id=sa;Password=Password123!;TrustServerCertificate=True;MultipleActiveResultSets=true
       - ASPNETCORE_URLS=http://+:7004
       # ⚠️ IMPORTANTE: Dentro de Docker, usa 'rabbitmq' no 'localhost'
       - RabbitMQ__Host=rabbitmq
@@ -57,18 +56,19 @@ services:
     ports:
       - "7004:7004"
     depends_on:
-      sqlserver:
+      sqlserver-orders:
         condition: service_healthy
     networks:
-      - SunShop.Grpc.Orders-Network
+      - SunShop.Network
     volumes:
       - ./logs:/app/logs
     restart: on-failure
 
 volumes:
-  sqlserver-data:
+  sqlserver-orders-data:
     driver: local
 
 networks:
-  SunShop.Grpc.Orders-Network:
-    driver: bridge
+  SunShop.Network:
+    name: SunShop.Network
+    external: false  
