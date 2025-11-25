@@ -1,25 +1,11 @@
-//using SunShop.Grpc.Orders.Services;
-
-//var builder = WebApplication.CreateBuilder(args);
-
-//// Add services to the container.
-//builder.Services.AddGrpc();
-
-//var app = builder.Build();
-
-//// Configure the HTTP request pipeline.
-//app.MapGrpcService<GreeterService>();
-//app.MapGet("/", () => "Communication with gRPC endpoints must be made through a gRPC client. To learn how to create a client, visit: https://go.microsoft.com/fwlink/?linkid=2086909");
-
-//app.Run();
 
 using System;
-using MassTransit;
+//using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using SunShop.Grpc.Orders.Data;
 using SunShop.Grpc.Orders.Services;
 using Serilog;
-
+using SunShop.Grpc.Orders.MessageBrokerIngress;
 
 // Configurar Serilog
 Log.Logger = new LoggerConfiguration()
@@ -33,32 +19,34 @@ try
 
     var builder = WebApplication.CreateBuilder(args);
 
+    builder.Services.AddHostedService<OrderProcessingQueue>();
+
     // Agregar Serilog
     builder.Host.UseSerilog();
-
+    
     // Configurar DbContext
     builder.Services.AddDbContext<OrderDbContext>(options =>
         options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
     // Configurar MassTransit con RabbitMQ
-    builder.Services.AddMassTransit(x =>
-    {
-        x.UsingRabbitMq((context, cfg) =>
-        {
-            // Leer configuración de RabbitMQ
-            var rabbitHost = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
-            var rabbitUser = builder.Configuration["RabbitMQ:Username"] ?? "admin";
-            var rabbitPass = builder.Configuration["RabbitMQ:Password"] ?? "admin123";
+    //builder.Services.AddMassTransit(x =>
+    //{
+    //    x.UsingRabbitMq((context, cfg) =>
+    //    {
+    //        // Leer configuración de RabbitMQ
+    //        var rabbitHost = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
+    //        var rabbitUser = builder.Configuration["RabbitMQ:Username"] ?? "admin";
+    //        var rabbitPass = builder.Configuration["RabbitMQ:Password"] ?? "admin123";
 
-            cfg.Host(rabbitHost, "/", h =>
-            {
-                h.Username(rabbitUser);
-                h.Password(rabbitPass);
-            });
+    //        cfg.Host(rabbitHost, "/", h =>
+    //        {
+    //            h.Username(rabbitUser);
+    //            h.Password(rabbitPass);
+    //        });
 
-            cfg.ConfigureEndpoints(context);
-        });
-    });
+    //        cfg.ConfigureEndpoints(context);
+    //    });
+    //});
 
     // Agregar servicios gRPC
     builder.Services.AddGrpc(options =>
@@ -104,19 +92,11 @@ try
         app.MapGrpcReflectionService();
     }
 
-    // Aplicar migraciones automáticamente en desarrollo
-    //if (app.Environment.IsDevelopment())
-    //{
-    //    using var scope = app.Services.CreateScope();
-    //    var dbContext = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
-    //    dbContext.Database.Migrate();
-    //    Log.Information("Migraciones aplicadas correctamente");
-    //}
 
     // Configurar pipeline HTTP
     app.MapGrpcService<OrdersGrpcService>();
 
-    app.MapHealthChecks("/health");
+    //app.MapHealthChecks("/health");
 
     app.MapGet("/", () => "OrdersService gRPC running with MassTransit. Use a gRPC client to connect on port 7003");
 

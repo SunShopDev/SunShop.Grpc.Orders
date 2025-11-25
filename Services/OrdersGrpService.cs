@@ -6,7 +6,7 @@ using global::SunShop.Grpc.Orders.Products.Protos;
 using global::SunShop.Grpc.Orders.Users.Protos;
 using Grpc.Core;
 using Grpc.Net.Client;
-using MassTransit;
+//using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using SunShop.Grpc.Orders.Events;
 using SunShop.Grpc.Orders.Data;
@@ -18,18 +18,18 @@ namespace SunShop.Grpc.Orders.Services
     {
         private readonly OrderDbContext _context;
         private readonly ILogger<OrdersGrpcService> _logger;
-        private readonly IPublishEndpoint _publishEndpoint;
+        //private readonly IPublishEndpoint _publishEndpoint;
         private readonly IConfiguration _configuration;
 
         public OrdersGrpcService(
             OrderDbContext context,
             ILogger<OrdersGrpcService> logger,
-            IPublishEndpoint publishEndpoint,
+            //IPublishEndpoint publishEndpoint,
             IConfiguration configuration)
         {
             _context = context;
             _logger = logger;
-            _publishEndpoint = publishEndpoint;
+            //_publishEndpoint = publishEndpoint;
             _configuration = configuration;
         }
 
@@ -171,20 +171,20 @@ namespace SunShop.Grpc.Orders.Services
                 order.Id, order.TotalAmount);
 
             // PUBLICAR EVENTO A RABBITMQ: OrderCreated
-            await _publishEndpoint.Publish(new OrderCreatedEvent
-            {
-                OrderId = order.Id,
-                UserId = order.UserId,
-                TotalAmount = order.TotalAmount,
-                CreatedAt = order.CreatedAt,
-                Items = order.Items.Select(i => new OrderItemDto
-                {
-                    ProductId = i.ProductId,
-                    ProductName = i.ProductName,
-                    Quantity = i.Quantity,
-                    Price = i.UnitPrice
-                }).ToList()
-            });
+            //await _publishEndpoint.Publish(new OrderCreatedEvent
+            //{
+            //    OrderId = order.Id,
+            //    UserId = order.UserId,
+            //    TotalAmount = order.TotalAmount,
+            //    CreatedAt = order.CreatedAt,
+            //    Items = order.Items.Select(i => new OrderItemDto
+            //    {
+            //        ProductId = i.ProductId,
+            //        ProductName = i.ProductName,
+            //        Quantity = i.Quantity,
+            //        Price = i.UnitPrice
+            //    }).ToList()
+            //});
 
             _logger.LogInformation("OrderCreatedEvent published for OrderID: {OrderId}", order.Id);
 
@@ -227,13 +227,13 @@ namespace SunShop.Grpc.Orders.Services
             {
                 order.CompletedAt = DateTime.UtcNow;
 
-                // PUBLICAR EVENTO: OrderCompleted
-                await _publishEndpoint.Publish(new OrderCompletedEvent
-                {
-                    OrderId = order.Id,
-                    UserId = order.UserId,
-                    CompletedAt = order.CompletedAt.Value
-                });
+                //// PUBLICAR EVENTO: OrderCompleted
+                //await _publishEndpoint.Publish(new OrderCompletedEvent
+                //{
+                //    OrderId = order.Id,
+                //    UserId = order.UserId,
+                //    CompletedAt = order.CompletedAt.Value
+                //});
             }
 
             await _context.SaveChangesAsync();
@@ -241,14 +241,14 @@ namespace SunShop.Grpc.Orders.Services
             _logger.LogInformation("Order status updated - ID: {OrderId}, OldStatus: {OldStatus}, NewStatus: {NewStatus}",
                 order.Id, oldStatus, request.Status);
 
-            // PUBLICAR EVENTO: OrderStatusChanged
-            await _publishEndpoint.Publish(new OrderStatusChangedEvent
-            {
-                OrderId = order.Id,
-                OldStatus = oldStatus,
-                NewStatus = request.Status,
-                ChangedAt = DateTime.UtcNow
-            });
+            //// PUBLICAR EVENTO: OrderStatusChanged
+            //await _publishEndpoint.Publish(new OrderStatusChangedEvent
+            //{
+            //    OrderId = order.Id,
+            //    OldStatus = oldStatus,
+            //    NewStatus = request.Status,
+            //    ChangedAt = DateTime.UtcNow
+            //});
 
             return MapToOrderResponse(order);
         }
@@ -290,14 +290,14 @@ namespace SunShop.Grpc.Orders.Services
 
             _logger.LogInformation("Order cancelled successfully - ID: {OrderId}", order.Id);
 
-            // PUBLICAR EVENTO: OrderCancelled
-            await _publishEndpoint.Publish(new OrderCancelledEvent
-            {
-                OrderId = order.Id,
-                UserId = order.UserId,
-                Reason = request.Reason ?? "Cancelled by user",
-                CancelledAt = DateTime.UtcNow
-            });
+            //// PUBLICAR EVENTO: OrderCancelled
+            //await _publishEndpoint.Publish(new OrderCancelledEvent
+            //{
+            //    OrderId = order.Id,
+            //    UserId = order.UserId,
+            //    Reason = request.Reason ?? "Cancelled by user",
+            //    CancelledAt = DateTime.UtcNow
+            //});
 
             return MapToOrderResponse(order);
         }

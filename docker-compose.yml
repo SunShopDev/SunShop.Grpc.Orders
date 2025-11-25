@@ -1,21 +1,21 @@
 ﻿services:
 
-  rabbitmq:
-    image: rabbitmq:3-management
-    container_name: SunShop.PubSub.Orders
-    environment:
-      - RABBITMQ_DEFAULT_USER=admin
-      - RABBITMQ_DEFAULT_PASS=admin123
-    ports:
-      - "5672:5672"    # AMQP
-      - "15672:15672"  # Management UI
-    networks:
-      - SunShop.Network
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5 
+  # rabbitmq:
+  #   image: rabbitmq:3-management
+  #   container_name: SunShop.PubSub.Orders
+  #   environment:
+  #     - RABBITMQ_DEFAULT_USER=admin
+  #     - RABBITMQ_DEFAULT_PASS=admin123
+  #   ports:
+  #     - "5672:5672"    # AMQP
+  #     - "15672:15672"  # Management UI
+  #   networks:
+  #     - SunShop.Network
+  #   healthcheck:
+  #     test: ["CMD", "rabbitmq-diagnostics", "ping"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5 
 
   sqlserver-orders:   # SQL Server 2019
     image: mcr.microsoft.com/mssql/server:2019-latest
@@ -50,9 +50,9 @@
       - ConnectionStrings__DefaultConnection=Server=sqlserver-orders,1433;Database=SunShop.Orders;User Id=sa;Password=Password123!;TrustServerCertificate=True;MultipleActiveResultSets=true
       - ASPNETCORE_URLS=http://+:7004
       # ⚠️ IMPORTANTE: Dentro de Docker, usa 'rabbitmq' no 'localhost'
-      - RabbitMQ__Host=rabbitmq
-      - RabbitMQ__Username=admin
-      - RabbitMQ__Password=admin123
+      # - RabbitMQ__Host=rabbitmq
+      # - RabbitMQ__Username=admin
+      # - RabbitMQ__Password=admin123
     ports:
       - "7004:7004"
     depends_on:

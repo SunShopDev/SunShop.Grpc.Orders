@@ -5,12 +5,11 @@ namespace SunShop.Grpc.Orders.Data
 {
     public class OrderDbContext : DbContext
     {
-        public OrderDbContext(DbContextOptions<OrderDbContext> options) : base(options)
-        {
-        }
+        public OrderDbContext(DbContextOptions<OrderDbContext> options) : base(options) { }
 
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderItem> OrderItems { get; set; }
+        public DbSet<ProcessedMessages> ProcessedMessages { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -57,6 +56,19 @@ namespace SunShop.Grpc.Orders.Data
 
                 entity.Property(e => e.UnitPrice)
                     .HasPrecision(18, 2);
+            });
+
+            //Configuración ProcessedMessages
+            modelBuilder.Entity<ProcessedMessages>(entity =>
+            {
+                entity.HasKey(e => e.MessageId);
+
+                entity.Property(e => e.MessageId)
+                    .IsRequired()
+                    .HasMaxLength(100);
+
+                entity.Property(e => e.ProcessedAt)
+                    .HasDefaultValueSql("GETUTCDATE()");
             });
         }
     }
